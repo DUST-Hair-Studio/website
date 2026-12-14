@@ -30,7 +30,7 @@ export async function GET() {
 
 // POST create new service
 export async function POST(request: NextRequest) {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('services')
   if ('response' in adminCheck) return adminCheck.response
 
   try {

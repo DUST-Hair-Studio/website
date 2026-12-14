@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/admin-auth'
 
 // GET reminder history
 export async function GET(request: NextRequest) {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('reminders')
   if ('response' in adminCheck) return adminCheck.response
 
   try {

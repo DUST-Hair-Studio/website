@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { resolveSegmentEmails } from '@/lib/segment-resolver'
+import { requireAdmin } from '@/lib/admin-auth'
 
 /** Resolve segment to list of email addresses. */
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const adminCheck = await requireAdmin('segments')
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const { id } = await params
     const supabase = await createServerSupabaseClient()

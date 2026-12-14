@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/admin-auth'
 
 // GET all reminder templates
 export async function GET() {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('reminders')
   if ('response' in adminCheck) return adminCheck.response
 
   try {
@@ -35,7 +35,7 @@ export async function GET() {
 
 // POST create new reminder template
 export async function POST(request: NextRequest) {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('reminders')
   if ('response' in adminCheck) return adminCheck.response
 
   try {
