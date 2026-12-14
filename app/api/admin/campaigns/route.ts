@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { requireAdmin } from '@/lib/admin-auth'
 
 export async function POST(request: NextRequest) {
+  const adminCheck = await requireAdmin('campaigns')
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = await createServerSupabaseClient()
     
@@ -51,6 +55,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET() {
+  const adminCheck = await requireAdmin('campaigns')
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = await createServerSupabaseClient()
     

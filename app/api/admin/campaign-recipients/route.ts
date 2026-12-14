@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { requireAdmin } from '@/lib/admin-auth'
 
 /**
  * GET campaign recipient counts and email lists for All, Existing, and New customers.
  * Used by the campaign send UI to show group counts and to resolve recipient lists.
  */
 export async function GET() {
+  const adminCheck = await requireAdmin('campaigns')
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = await createServerSupabaseClient()
 

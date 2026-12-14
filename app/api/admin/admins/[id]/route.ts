@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/lib/supabase-server'
+import { requireAdmin } from '@/lib/admin-auth'
+import { isAdminRole } from '@/lib/admin-permissions'
 
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const adminCheck = await requireAdmin('manage_admins')
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = await createServerSupabaseClient()
     const { id } = await params
@@ -28,13 +33,18 @@ export async function PATCH(
     }
 
     const body = await request.json()
-    const { is_active } = body
+    const { is_active, role } = body
 
-    if (typeof is_active !== 'boolean') {
+    if (is_active === undefined && role === undefined) {
+      return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
+    }
+    if (is_active !== undefined && typeof is_active !== 'boolean') {
       return NextResponse.json({ error: 'is_active must be a boolean' }, { status: 400 })
     }
+    if (role !== undefined && !isAdminRole(role)) {
+      return NextResponse.json({ error: 'role must be "admin" or "assistant"' }, { status: 400 })
+    }
 
-    // Prevent deactivating yourself
     const { data: targetAdmin } = await supabase
       .from('admin_users')
       .select('email')
@@ -45,19 +55,34 @@ export async function PATCH(
       return NextResponse.json({ error: 'Admin not found' }, { status: 404 })
     }
 
-    if (targetAdmin.email?.toLowerCase() === user.email?.toLowerCase() && !is_active) {
+    const isSelf = targetAdmin.email?.toLowerCase() === user.email?.toLowerCase()
+
+    // Prevent locking yourself out
+    if (isSelf && is_active === false) {
       return NextResponse.json(
         { error: 'You cannot deactivate your own account' },
         { status: 400 }
       )
     }
+    if (isSelf && role !== undefined && role !== 'admin') {
+      return NextResponse.json(
+        { error: 'You cannot change your own role' },
+        { status: 400 }
+      )
+    }
+
+    const changes: { is_active?: boolean; role?: string; updated_at: string } = {
+      updated_at: new Date().toISOString(),
+    }
+    if (is_active !== undefined) changes.is_active = is_active
+    if (role !== undefined) changes.role = role
 
     const adminSupabase = createAdminSupabaseClient()
     const { data: updated, error } = await adminSupabase
       .from('admin_users')
-      .update({ is_active, updated_at: new Date().toISOString() })
+      .update(changes)
       .eq('id', id)
-      .select('id, email, name, is_active, last_login, created_at')
+      .select('id, email, name, role, is_active, last_login, created_at')
       .single()
 
     if (error) {
@@ -76,6 +101,9 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const adminCheck = await requireAdmin('manage_admins')
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = await createServerSupabaseClient()
     const { id } = await params

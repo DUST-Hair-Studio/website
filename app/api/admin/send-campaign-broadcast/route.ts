@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { executeCampaignBroadcast } from '@/lib/campaign-broadcast'
+import { requireAdmin } from '@/lib/admin-auth'
 
 // Allow headroom for larger recipient lists (batch send runs in-request).
 export const maxDuration = 300
 
 export async function POST(request: NextRequest) {
+  const adminCheck = await requireAdmin('campaigns')
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = await createServerSupabaseClient()
     const { data: { user }, error: authError } = await supabase.auth.getUser()

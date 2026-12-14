@@ -60,7 +60,7 @@ function pastWindow(filter: FilterPeriod, today: string, tomorrow: string): { st
 }
 
 export async function GET(request: NextRequest) {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('reports')
   if ('response' in adminCheck) return adminCheck.response
 
   try {

@@ -16,6 +16,8 @@ import { BlockedCustomersSettings } from '@/components/admin/blocked-customers-s
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { useAuth } from '@/lib/auth-context'
+import { useAdminAccess } from '@/lib/admin-access-context'
+import { ADMIN_ROLE_OPTIONS, normalizeRole, type AdminRole } from '@/lib/admin-permissions'
 
 interface BusinessHours {
   day_of_week: number
@@ -72,6 +74,7 @@ interface AdminUser {
   id: string
   email: string
   name: string
+  role?: string | null
   is_active: boolean
   last_login?: string
   created_at: string
@@ -185,7 +188,12 @@ function AdminSettingsContent() {
   const [togglingAdminId, setTogglingAdminId] = useState<string | null>(null)
   const [removingAdminId, setRemovingAdminId] = useState<string | null>(null)
   const [removeAdminDialog, setRemoveAdminDialog] = useState<AdminUser | null>(null)
+  const [inviteRole, setInviteRole] = useState<AdminRole>('assistant')
+  const [changingRoleId, setChangingRoleId] = useState<string | null>(null)
   const { user } = useAuth()
+  const access = useAdminAccess()
+  const canPayments = access.can('payments')
+  const canManageAdmins = access.can('manage_admins')
 
   // Initialize business hours with default values
   useEffect(() => {
@@ -232,7 +240,7 @@ function AdminSettingsContent() {
       }
       
       // Fetch saved credential info for display
-      try {
+      if (canPayments) try {
         const configResponse = await fetch('/api/debug/test-square-config')
         if (configResponse.ok) {
           const configData = await configResponse.json()
@@ -249,7 +257,7 @@ function AdminSettingsContent() {
       }
 
       // Fetch admin users
-      try {
+      if (canManageAdmins) try {
         const adminsResponse = await fetch('/api/admin/admins')
         if (adminsResponse.ok) {
           const adminsData = await adminsResponse.json()
@@ -289,6 +297,27 @@ function AdminSettingsContent() {
     }
   }
 
+  const handleChangeAdminRole = async (admin: AdminUser, newRole: AdminRole) => {
+    if (normalizeRole(admin.role) === newRole) return
+    try {
+      setChangingRoleId(admin.id)
+      const response = await fetch(`/api/admin/admins/${admin.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: newRole })
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Failed to change role')
+      const label = ADMIN_ROLE_OPTIONS.find((o) => o.value === newRole)?.label ?? newRole
+      toast.success(`${admin.name || admin.email} is now an ${label.toLowerCase()}`)
+      fetchSettings()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to change role')
+    } finally {
+      setChangingRoleId(null)
+    }
+  }
+
   const handleRemoveAdmin = async (admin: AdminUser) => {
     try {
       setRemovingAdminId(admin.id)
@@ -316,7 +345,7 @@ function AdminSettingsContent() {
       const response = await fetch('/api/admin/invite-admin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, name: inviteName.trim() || undefined })
+        body: JSON.stringify({ email, name: inviteName.trim() || undefined, role: inviteRole })
       })
       const data = await response.json()
       if (!response.ok) {
@@ -335,14 +364,21 @@ function AdminSettingsContent() {
   }
 
   useEffect(() => {
+    // Wait for the user's role so we only load what they may see
+    if (!access.loaded) return
+
     fetchSettings()
-    
+
     // Check for tab parameter in URL
+    const allowedTabs = ['business', 'schedule', 'integrations', 'customers']
+    if (canPayments) allowedTabs.push('payments')
+    if (canManageAdmins) allowedTabs.push('admins')
     const tab = searchParams.get('tab')
-    if (tab && ['business', 'schedule', 'payments', 'integrations', 'admins', 'customers'].includes(tab)) {
+    if (tab && allowedTabs.includes(tab)) {
       setActiveTab(tab)
     }
-  }, [searchParams])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, access.loaded])
 
   const fetchOverrideDates = useCallback(async () => {
     setOverridesLoading(true)
@@ -589,7 +625,7 @@ function AdminSettingsContent() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-6 mb-6 h-auto p-1">
+        <TabsList className={`grid w-full grid-cols-2 ${canPayments && canManageAdmins ? 'sm:grid-cols-6' : canPayments || canManageAdmins ? 'sm:grid-cols-5' : 'sm:grid-cols-4'} mb-6 h-auto p-1`}>
           <TabsTrigger value="business" className="flex items-center justify-center gap-2 text-sm py-3 px-2 data-[state=active]:bg-black data-[state=active]:text-white">
             <Building className="hidden sm:block h-4 w-4" />
             <span className="hidden sm:inline">Business</span>
@@ -600,21 +636,25 @@ function AdminSettingsContent() {
             <span className="hidden sm:inline">Schedule</span>
             <span className="sm:hidden">Schedule</span>
           </TabsTrigger>
+          {canPayments && (
           <TabsTrigger value="payments" className="flex items-center justify-center gap-2 text-sm py-3 px-2 data-[state=active]:bg-black data-[state=active]:text-white">
             <CreditCard className="hidden sm:block h-4 w-4" />
             <span className="hidden sm:inline">Payments</span>
             <span className="sm:hidden">Payments</span>
           </TabsTrigger>
+          )}
           <TabsTrigger value="integrations" className="flex items-center justify-center gap-2 text-sm py-3 px-2 data-[state=active]:bg-black data-[state=active]:text-white">
             <LinkIcon className="hidden sm:block h-4 w-4" />
             <span className="hidden sm:inline">Integrations</span>
             <span className="sm:hidden">Apps</span>
           </TabsTrigger>
+          {canManageAdmins && (
           <TabsTrigger value="admins" className="flex items-center justify-center gap-2 text-sm py-3 px-2 data-[state=active]:bg-black data-[state=active]:text-white">
             <Users className="hidden sm:block h-4 w-4" />
             <span className="hidden sm:inline">Admins</span>
             <span className="sm:hidden">Admins</span>
           </TabsTrigger>
+          )}
           <TabsTrigger value="customers" className="flex items-center justify-center gap-2 text-sm py-3 px-2 data-[state=active]:bg-black data-[state=active]:text-white">
             <Contact className="hidden sm:block h-4 w-4" />
             <span>Customers</span>
@@ -1060,6 +1100,7 @@ function AdminSettingsContent() {
 
 
         {/* Payments Tab */}
+        {canPayments && (
         <TabsContent value="payments" className="space-y-6 mt-6">
           <Card>
             <CardHeader>
@@ -1273,6 +1314,7 @@ function AdminSettingsContent() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
         {/* Integrations Tab */}
         <TabsContent value="integrations" className="space-y-6 mt-6">
@@ -1337,15 +1379,16 @@ function AdminSettingsContent() {
         </TabsContent>
 
         {/* Admins Tab */}
+        {canManageAdmins && (
         <TabsContent value="admins" className="space-y-6 mt-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <UserPlus className="h-5 w-5" />
-                Invite Admin
+                Invite to Admin Portal
               </CardTitle>
               <p className="text-sm text-gray-600">
-                Invite a new admin user by email. They will receive an email to set their password and access the admin portal.
+                Invite someone by email. They will receive an email to set their password and access the admin portal with the role you choose.
               </p>
             </CardHeader>
             <CardContent className="space-y-4 p-4 sm:p-6">
@@ -1368,6 +1411,24 @@ function AdminSettingsContent() {
                     onChange={(e) => setInviteName(e.target.value)}
                     placeholder="Display name"
                   />
+                </div>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="invite_role">Role</Label>
+                  <Select value={inviteRole} onValueChange={(value) => setInviteRole(value as AdminRole)}>
+                    <SelectTrigger id="invite_role" className="w-full sm:w-72">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ADMIN_ROLE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-gray-500">
+                    {ADMIN_ROLE_OPTIONS.find((o) => o.value === inviteRole)?.description}
+                  </p>
                 </div>
               </div>
               <Button onClick={handleInviteAdmin} disabled={inviting}>
@@ -1395,7 +1456,7 @@ function AdminSettingsContent() {
                   {admins.map((admin) => {
                     const isCurrentUser = user?.email?.toLowerCase() === admin.email.toLowerCase()
                     return (
-                      <li key={admin.id} className="py-4 flex items-center justify-between gap-4">
+                      <li key={admin.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100">
                             <Mail className="h-5 w-5 text-gray-500" />
@@ -1410,7 +1471,23 @@ function AdminSettingsContent() {
                             )}
                           </div>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0">
+                        <div className="flex flex-wrap items-center sm:justify-end gap-3 shrink-0 pl-[52px] sm:pl-0">
+                          <Select
+                            value={normalizeRole(admin.role)}
+                            onValueChange={(value) => handleChangeAdminRole(admin, value as AdminRole)}
+                            disabled={isCurrentUser || changingRoleId === admin.id}
+                          >
+                            <SelectTrigger className="h-8 w-32 text-xs" aria-label={`Role for ${admin.name || admin.email}`} title={isCurrentUser ? 'You cannot change your own role' : undefined}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {ADMIN_ROLE_OPTIONS.map((option) => (
+                                <SelectItem key={option.value} value={option.value}>
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                           <span className={`text-xs font-medium px-2 py-1 rounded-full ${admin.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>
                             {admin.is_active ? 'Active' : 'Inactive'}
                           </span>
@@ -1453,6 +1530,7 @@ function AdminSettingsContent() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
 
         {/* Customers Tab */}
         <TabsContent value="customers" className="space-y-6 mt-6">

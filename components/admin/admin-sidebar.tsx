@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth-context'
 import { useState, useEffect } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { useAdminAccess } from '@/lib/admin-access-context'
+import { permissionForPath } from '@/lib/admin-permissions'
 import {
   BarChart3,
   Bell,
@@ -32,6 +34,7 @@ const settingsItem = {
 export function AdminSidebar() {
   const pathname = usePathname()
   const { user, signOut } = useAuth()
+  const access = useAdminAccess()
   const [isCollapsed, setIsCollapsed] = useState(true) // Start collapsed on mobile
   const [isMobile, setIsMobile] = useState(false)
   const [waitlistEnabled, setWaitlistEnabled] = useState(true)
@@ -99,10 +102,15 @@ export function AdminSidebar() {
     { href: '/admin/reports', label: 'Reports', icon: BarChart3 },
   ]
 
-  // Filter nav items based on waitlist setting
+  // Filter nav items based on waitlist setting and the signed-in user's role.
+  // Items that need a permission stay hidden until the role has loaded.
   const mainNavItems = mainNavBase.filter((item) => {
     if (item.href === '/admin/waitlist') {
       return waitlistEnabled
+    }
+    const permission = permissionForPath(item.href)
+    if (permission) {
+      return access.can(permission)
     }
     return true
   })

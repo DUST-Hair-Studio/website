@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
+import { requireAdmin } from '@/lib/admin-auth'
+import { isAdminRole } from '@/lib/admin-permissions'
 
 export async function POST(request: NextRequest) {
+  const adminCheck = await requireAdmin('manage_admins')
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = await createServerSupabaseClient()
-    const { email, name } = await request.json()
+    const { email, name, role: requestedRole } = await request.json()
+
+    if (requestedRole !== undefined && !isAdminRole(requestedRole)) {
+      return NextResponse.json({ error: 'role must be "admin" or "assistant"' }, { status: 400 })
+    }
+    const role = requestedRole ?? 'admin'
 
     if (!email) {
       return NextResponse.json({ error: 'Email is required' }, { status: 400 })
@@ -37,7 +47,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle()
 
     if (existingAdmin) {
-      return NextResponse.json({ error: 'This email is already an admin' }, { status: 400 })
+      return NextResponse.json({ error: 'This email already has admin portal access' }, { status: 400 })
     }
 
     const adminSupabase = createAdminSupabaseClient()
@@ -82,7 +92,7 @@ export async function POST(request: NextRequest) {
               email: normalizedEmail,
               password_hash: 'supabase_auth_user',
               name: (name || authUser.user_metadata?.name || authUser.email?.split('@')[0] || normalizedEmail.split('@')[0]).trim(),
-              role: 'admin',
+              role,
               is_active: true,
               created_at: now,
               updated_at: now
@@ -106,7 +116,7 @@ export async function POST(request: NextRequest) {
 
           return NextResponse.json({
             success: true,
-            message: 'User was already registered. They have been added as admin. They can log in at /admin/login with their existing password, or use "Forgot password" if needed.'
+            message: 'User was already registered. They have been added to the admin portal. They can log in at /admin/login with their existing password, or use "Forgot password" if needed.'
           })
         }
       }
@@ -129,7 +139,7 @@ export async function POST(request: NextRequest) {
         email: normalizedEmail,
         password_hash: 'supabase_auth_user',
         name: (name || email.split('@')[0]).trim(),
-        role: 'admin',
+        role,
         is_active: true,
         created_at: now,
         updated_at: now
