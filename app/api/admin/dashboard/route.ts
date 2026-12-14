@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { requireAdmin } from '@/lib/admin-auth'
+import { roleHasPermission } from '@/lib/admin-permissions'
 
 export async function GET() {
   const adminCheck = await requireAdmin()
@@ -51,7 +52,7 @@ export async function GET() {
       totalCustomers,
       newCustomers,
       existingCustomers,
-      totalRevenue
+      ...(roleHasPermission(adminCheck.role, 'revenue') ? { totalRevenue } : {})
     }
 
     return NextResponse.json({ stats })

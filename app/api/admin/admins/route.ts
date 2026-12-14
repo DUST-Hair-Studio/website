@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server'
 import { createServerSupabaseClient, createAdminSupabaseClient } from '@/lib/supabase-server'
+import { requireAdmin } from '@/lib/admin-auth'
 
 export async function GET() {
+  const adminCheck = await requireAdmin('manage_admins')
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = await createServerSupabaseClient()
 
@@ -27,7 +31,7 @@ export async function GET() {
     const adminSupabase = createAdminSupabaseClient()
     const { data: admins, error } = await adminSupabase
       .from('admin_users')
-      .select('id, email, name, is_active, last_login, created_at')
+      .select('id, email, name, role, is_active, last_login, created_at')
       .order('created_at', { ascending: false })
 
     if (error) {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { BOOKING_WINDOW_SETTING_KEY, parseBookingWindowMonths } from '@/lib/booking-window'
 import { requireAdmin, getActiveAdmin } from '@/lib/admin-auth'
+import { roleHasPermission } from '@/lib/admin-permissions'
 
 // GET all settings
 export async function GET() {
@@ -63,6 +64,11 @@ export async function GET() {
       return NextResponse.json({ business, schedule, waitlist })
     }
 
+    // Staff without payment access (e.g. assistants) never see Square credentials.
+    if (!roleHasPermission(admin.role, 'payments')) {
+      return NextResponse.json({ business, notifications, schedule, waitlist })
+    }
+
     return NextResponse.json({
       business,
       notifications,
@@ -90,6 +96,13 @@ export async function POST(request: NextRequest) {
 
     if (!type && !business && !schedule && !payments && !notifications && !waitlist) {
       return NextResponse.json({ error: 'Settings data is required' }, { status: 400 })
+    }
+
+    if ((type === 'payments' || payments) && !roleHasPermission(adminCheck.role, 'payments')) {
+      return NextResponse.json(
+        { error: 'Forbidden - your role does not have access to payment settings' },
+        { status: 403 }
+      )
     }
 
     const now = new Date().toISOString()

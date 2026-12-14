@@ -3,9 +3,11 @@
 import { AdminSidebar } from '@/components/admin/admin-sidebar'
 import { useAuth } from '@/lib/auth-context'
 import { useRouter, usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Toaster } from '@/components/ui/sonner'
 import Link from 'next/link'
+import { AdminAccessProvider, buildAdminAccess } from '@/lib/admin-access-context'
+import { permissionForPath, type AdminPermission, type AdminRole } from '@/lib/admin-permissions'
 
 export default function AdminLayout({
   children,
@@ -22,6 +24,14 @@ export default function AdminLayout({
   const [checkingAdmin, setCheckingAdmin] = useState(true)
   const [gcalWarning, setGcalWarning] = useState<string | null>(null)
   const [gcalWarningDismissed, setGcalWarningDismissed] = useState(false)
+  const [role, setRole] = useState<AdminRole | null>(null)
+  const [permissions, setPermissions] = useState<AdminPermission[]>([])
+  const access = useMemo(
+    () => buildAdminAccess(!checkingAdmin, role, permissions),
+    [checkingAdmin, role, permissions]
+  )
+  const requiredPermission = permissionForPath(pathname)
+  const pageBlocked = access.loaded && requiredPermission !== null && !access.can(requiredPermission)
 
   console.log('🔍 AdminLayout: loading=', loading, 'user=', user?.email, 'checkingAdmin=', checkingAdmin, 'isAdmin=', isAdmin)
 
@@ -71,6 +81,8 @@ export default function AdminLayout({
         
         if (response.ok && data.isAdmin) {
           setIsAdmin(true)
+          setRole(data.role ?? null)
+          setPermissions(Array.isArray(data.permissions) ? data.permissions : [])
         } else {
           setIsAdmin(false)
           router.push('/admin/login')
@@ -127,7 +139,31 @@ export default function AdminLayout({
     )
   }
 
+  // Pages that need a permission wait for the role, then show a notice if the
+  // role lacks it. The APIs behind them refuse the request either way.
+  let content: React.ReactNode = children
+  if (requiredPermission && !access.loaded) {
+    content = (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+      </div>
+    )
+  } else if (pageBlocked) {
+    content = (
+      <div className="max-w-md mx-auto mt-16 text-center">
+        <h1 className="text-lg font-semibold mb-2">No access</h1>
+        <p className="text-sm text-gray-600 mb-6">
+          Your account doesn&apos;t have access to this page. Ask an admin if you need it.
+        </p>
+        <Link href="/admin/bookings" className="text-sm font-medium underline">
+          Go to Bookings
+        </Link>
+      </div>
+    )
+  }
+
   return (
+    <AdminAccessProvider value={access}>
     <div className="h-screen flex" style={{ backgroundColor: '#FAFAFA' }}>
       <AdminSidebar />
       <main className="flex-1 lg:ml-0 flex flex-col overflow-hidden">
@@ -160,10 +196,11 @@ export default function AdminLayout({
           </div>
         )}
         <div className="p-3 sm:p-4 lg:p-6 flex-1 overflow-auto pt-16 lg:pt-6">
-          {children}
+          {content}
         </div>
       </main>
       <Toaster />
     </div>
+    </AdminAccessProvider>
   )
 }

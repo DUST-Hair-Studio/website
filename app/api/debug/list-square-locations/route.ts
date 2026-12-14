@@ -6,7 +6,7 @@ import { requireAdmin } from '@/lib/admin-auth'
 export const runtime = 'nodejs';
 
 export async function GET() {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('payments')
   if ('response' in adminCheck) return adminCheck.response
 
   try {
