@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { BOOKING_WINDOW_SETTING_KEY, parseBookingWindowMonths } from '@/lib/booking-window'
+import { requireAdmin, getActiveAdmin } from '@/lib/admin-auth'
 
 // GET all settings
 export async function GET() {
@@ -55,6 +56,13 @@ export async function GET() {
       enabled: settingsMap.waitlist_enabled !== false // Default to true if not set
     }
 
+    // This endpoint is also read by the public booking pages. Only admins get
+    // payment credentials and notification templates.
+    const admin = await getActiveAdmin()
+    if (!admin) {
+      return NextResponse.json({ business, schedule, waitlist })
+    }
+
     return NextResponse.json({
       business,
       notifications,
@@ -70,6 +78,9 @@ export async function GET() {
 
 // POST/PUT settings
 export async function POST(request: NextRequest) {
+  const adminCheck = await requireAdmin()
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = createAdminSupabaseClient()
     const body = await request.json()

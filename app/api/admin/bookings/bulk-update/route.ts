@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
+import { requireAdmin } from '@/lib/admin-auth'
 
 const PAYMENT_STATUSES = ['paid', 'pending', 'refunded', 'void'] as const
 const BOOKING_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'] as const
@@ -13,6 +14,9 @@ interface BulkUpdateBody {
 }
 
 export async function POST(request: NextRequest) {
+  const adminCheck = await requireAdmin()
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = createAdminSupabaseClient()
     const body = (await request.json()) as BulkUpdateBody

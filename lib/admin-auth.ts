@@ -2,6 +2,29 @@ import { NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 
 /**
+ * Returns the signed-in caller's active admin record, or null if the caller
+ * is not signed in or is not an active admin. Use it where an endpoint is
+ * public but must hide some fields from non-admins.
+ */
+export async function getActiveAdmin(): Promise<{ id: string; email: string } | null> {
+  const supabase = await createServerSupabaseClient()
+
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user?.email) return null
+
+  const { data: adminUser, error: adminError } = await supabase
+    .from('admin_users')
+    .select('id')
+    .eq('email', user.email)
+    .eq('is_active', true)
+    .single()
+
+  if (adminError || !adminUser) return null
+
+  return { id: adminUser.id, email: user.email }
+}
+
+/**
  * Verifies the caller is a signed-in, active admin.
  * Returns the admin's email, or a 401/403 response to return as-is.
  */

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { BOOKING_WINDOW_SETTING_KEY, getBookingWindowEnd, parseBookingWindowMonths } from '@/lib/booking-window'
+import { requireAdmin } from '@/lib/admin-auth'
 
 // GET business hours
 export async function GET() {
@@ -61,6 +62,9 @@ export async function GET() {
 
 // POST/PUT business hours (upsert)
 export async function POST(request: NextRequest) {
+  const adminCheck = await requireAdmin()
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = createAdminSupabaseClient()
     const body = await request.json()

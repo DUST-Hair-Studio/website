@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
 import { createAdminSupabaseClient } from '@/lib/supabase-server';
+import { requireAdmin } from '@/lib/admin-auth'
 
 // Force Node.js runtime for Square SDK compatibility
 export const runtime = 'nodejs';
 
 export async function GET() {
+  const adminCheck = await requireAdmin()
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = createAdminSupabaseClient();
     

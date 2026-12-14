@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { getBusinessTodayString, getBusinessTimezone } from '@/lib/timezone-utils'
+import { requireAdmin } from '@/lib/admin-auth'
 
 type FilterPeriod = 'all' | 'today' | '7d' | '30d' | '90d' | '12mo' | 'ytd'
 type Direction = 'past' | 'future'
@@ -59,6 +60,9 @@ function pastWindow(filter: FilterPeriod, today: string, tomorrow: string): { st
 }
 
 export async function GET(request: NextRequest) {
+  const adminCheck = await requireAdmin()
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = createAdminSupabaseClient()
     const { searchParams } = new URL(request.url)
