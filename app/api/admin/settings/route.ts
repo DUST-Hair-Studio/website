@@ -84,7 +84,7 @@ export async function GET() {
 
 // POST/PUT settings
 export async function POST(request: NextRequest) {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('settings')
   if ('response' in adminCheck) return adminCheck.response
 
   try {

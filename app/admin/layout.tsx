@@ -168,7 +168,7 @@ export default function AdminLayout({
       <AdminSidebar />
       <main className="flex-1 lg:ml-0 flex flex-col overflow-hidden">
         {/* Google Calendar Warning Banner */}
-        {gcalWarning && !gcalWarningDismissed && (
+        {gcalWarning && !gcalWarningDismissed && access.can('settings') && (
           <div className="bg-amber-50 border-b border-amber-200 px-4 py-3 flex items-center justify-between lg:mt-0 mt-14">
             <div className="flex items-center gap-2">
               <svg className="h-5 w-5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor">

@@ -14,6 +14,7 @@ import { Calendar, RotateCcw, Search, Filter, Table, Phone, MessageSquare, Mail,
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 import AdminBookModal from '@/components/admin/admin-book-modal'
+import { useAdminAccess } from '@/lib/admin-access-context'
 import { createBusinessDateTime, DEFAULT_BUSINESS_TIMEZONE } from '@/lib/timezone-utils-client'
 
 interface BookingWithDetails extends Booking {
@@ -33,6 +34,7 @@ interface BookingWithDetails extends Booking {
 }
 
 export default function AdminBookingsPage() {
+  const access = useAdminAccess()
   const [bookings, setBookings] = useState<BookingWithDetails[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
@@ -888,11 +890,13 @@ export default function AdminBookingsPage() {
             <Calendar className="w-4 h-4 mr-2" />
             Book Appointment
           </Button>
+          {access.can('settings') && (
           <Link href="/admin/settings?tab=schedule" aria-label="Schedule settings">
             <Button variant="outline" size="icon" aria-label="Schedule settings">
               <Settings className="w-4 h-4" />
             </Button>
           </Link>
+          )}
         </div>
       </div>
 

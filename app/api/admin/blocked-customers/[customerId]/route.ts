@@ -8,7 +8,7 @@ export async function DELETE(
   { params }: { params: Promise<{ customerId: string }> }
 ) {
   try {
-    const auth = await requireAdmin()
+    const auth = await requireAdmin('settings')
     if ('response' in auth) return auth.response
 
     const { customerId } = await params

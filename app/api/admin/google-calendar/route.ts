@@ -48,7 +48,7 @@ export async function GET() {
 
 // POST Google Calendar OAuth callback
 export async function POST(request: NextRequest) {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('settings')
   if ('response' in adminCheck) return adminCheck.response
 
   try {
@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
 
 // DELETE Google Calendar connection
 export async function DELETE() {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('settings')
   if ('response' in adminCheck) return adminCheck.response
 
   try {

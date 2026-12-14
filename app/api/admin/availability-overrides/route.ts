@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/admin-auth'
 
 // GET list availability overrides (optional startDate, endDate query params)
 export async function GET(request: NextRequest) {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('settings')
   if ('response' in adminCheck) return adminCheck.response
 
   try {
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
 
 // POST add a one-time open date
 export async function POST(request: NextRequest) {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('settings')
   if ('response' in adminCheck) return adminCheck.response
 
   try {

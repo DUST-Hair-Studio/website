@@ -11,6 +11,7 @@ export type AdminPermission =
   | 'segments'       // Customer segments (lists used for campaigns)
   | 'services'       // Services page and editing services (reading the list stays open for booking)
   | 'reminders'      // Reminder templates, history and manual sends
+  | 'settings'       // Settings page and changing business hours, block-out dates, calendar, blocked customers
 
 export const ALL_PERMISSIONS: AdminPermission[] = [
   'reports',
@@ -21,6 +22,7 @@ export const ALL_PERMISSIONS: AdminPermission[] = [
   'segments',
   'services',
   'reminders',
+  'settings',
 ]
 
 const ROLE_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
@@ -33,7 +35,7 @@ export const ADMIN_ROLE_OPTIONS: { value: AdminRole; label: string; description:
   {
     value: 'assistant',
     label: 'Assistant',
-    description: 'Bookings, waitlist and customers only. No reports, revenue, services, reminders, payment settings, campaigns, segments or admin accounts',
+    description: 'Bookings, waitlist and customers only. No settings, reports, revenue, services, reminders, campaigns or segments',
   },
 ]
 
@@ -62,6 +64,7 @@ export const PAGE_PERMISSIONS: { prefix: string; permission: AdminPermission }[]
   { prefix: '/admin/segments', permission: 'segments' },
   { prefix: '/admin/services', permission: 'services' },
   { prefix: '/admin/reminders', permission: 'reminders' },
+  { prefix: '/admin/settings', permission: 'settings' },
 ]
 
 export function permissionForPath(pathname: string): AdminPermission | null {

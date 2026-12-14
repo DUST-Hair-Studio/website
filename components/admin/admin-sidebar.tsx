@@ -260,6 +260,7 @@ export function AdminSidebar() {
 
         {/* Footer: Settings, account, back to site, sign out (order matches reference) */}
         <div className="mt-auto space-y-0 border-t border-black p-3">
+          {access.can('settings') && (
           <Link
             href={settingsItem.href}
             onClick={handleNavClick}
@@ -280,6 +281,7 @@ export function AdminSidebar() {
             )}
             {!isCollapsed && settingsItem.label}
           </Link>
+          )}
 
           {!isCollapsed && (
             <div className="px-1 py-2">
