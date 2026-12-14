@@ -7,7 +7,7 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('settings')
   if ('response' in adminCheck) return adminCheck.response
 
   try {

@@ -5,7 +5,7 @@ import { requireAdmin } from '@/lib/admin-auth'
 // This endpoint processes pending reminders that are due to be sent
 // Can be called manually (POST) or by the Vercel cron via /api/cron/process-reminders
 export async function POST() {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('reminders')
   if ('response' in adminCheck) return adminCheck.response
 
   try {
@@ -26,7 +26,7 @@ export async function POST() {
 
 // GET endpoint for health check
 export async function GET() {
-  const adminCheck = await requireAdmin()
+  const adminCheck = await requireAdmin('reminders')
   if ('response' in adminCheck) return adminCheck.response
 
   return NextResponse.json({

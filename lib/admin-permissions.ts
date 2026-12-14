@@ -8,6 +8,10 @@ export type AdminPermission =
   | 'manage_admins'  // Invite, remove, activate and change roles of admin users
   | 'payments'       // Square payment settings
   | 'campaigns'      // Email campaigns: create, view, send
+  | 'segments'       // Customer segments (lists used for campaigns)
+  | 'services'       // Services page and editing services (reading the list stays open for booking)
+  | 'reminders'      // Reminder templates, history and manual sends
+  | 'settings'       // Settings page and changing business hours, block-out dates, calendar, blocked customers
 
 export const ALL_PERMISSIONS: AdminPermission[] = [
   'reports',
@@ -15,6 +19,10 @@ export const ALL_PERMISSIONS: AdminPermission[] = [
   'manage_admins',
   'payments',
   'campaigns',
+  'segments',
+  'services',
+  'reminders',
+  'settings',
 ]
 
 const ROLE_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
@@ -27,7 +35,7 @@ export const ADMIN_ROLE_OPTIONS: { value: AdminRole; label: string; description:
   {
     value: 'assistant',
     label: 'Assistant',
-    description: 'No reports, revenue, payment settings, campaigns or admin accounts',
+    description: 'Bookings, waitlist and customers only. No settings, reports, revenue, services, reminders, campaigns or segments',
   },
 ]
 
@@ -53,6 +61,10 @@ export const PAGE_PERMISSIONS: { prefix: string; permission: AdminPermission }[]
   { prefix: '/admin/reports', permission: 'reports' },
   { prefix: '/admin/campaigns', permission: 'campaigns' },
   { prefix: '/admin/campaign', permission: 'campaigns' },
+  { prefix: '/admin/segments', permission: 'segments' },
+  { prefix: '/admin/services', permission: 'services' },
+  { prefix: '/admin/reminders', permission: 'reminders' },
+  { prefix: '/admin/settings', permission: 'settings' },
 ]
 
 export function permissionForPath(pathname: string): AdminPermission | null {

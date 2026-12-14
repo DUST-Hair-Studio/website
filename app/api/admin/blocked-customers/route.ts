@@ -5,7 +5,7 @@ import { requireAdmin } from '@/lib/admin-auth'
 // GET customers blocked from booking new appointments
 export async function GET() {
   try {
-    const auth = await requireAdmin()
+    const auth = await requireAdmin('settings')
     if ('response' in auth) return auth.response
 
     const supabase = createAdminSupabaseClient()
@@ -39,7 +39,7 @@ export async function GET() {
 // POST block a customer: { customerId, reason? }
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAdmin()
+    const auth = await requireAdmin('settings')
     if ('response' in auth) return auth.response
 
     const { customerId, reason } = await request.json()
