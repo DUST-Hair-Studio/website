@@ -3,10 +3,14 @@ import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { GoogleCalendarService } from '@/lib/google-calendar'
 import { EmailService } from '@/lib/email-service'
 import { ReminderScheduler } from '@/lib/reminder-scheduler'
+import { requireAdmin } from '@/lib/admin-auth'
 
 // Admin endpoint for creating bookings on behalf of customers
 // Supports booking outside normal availability (admin override)
 export async function POST(request: NextRequest) {
+  const adminCheck = await requireAdmin()
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = createAdminSupabaseClient()
     

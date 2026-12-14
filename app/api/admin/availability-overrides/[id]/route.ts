@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
+import { requireAdmin } from '@/lib/admin-auth'
 
 // DELETE an availability override by id
 export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const adminCheck = await requireAdmin()
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const { id } = await params
     const supabase = createAdminSupabaseClient()

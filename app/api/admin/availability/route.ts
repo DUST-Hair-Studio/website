@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
 import { GoogleCalendarService } from '@/lib/google-calendar'
 import { generateAvailableSlots } from '@/lib/schedule-utils'
+import { requireAdmin } from '@/lib/admin-auth'
 
 // GET available time slots for a given date range
 export async function GET(request: NextRequest) {
+  const adminCheck = await requireAdmin()
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = createAdminSupabaseClient()
     const { searchParams } = new URL(request.url)

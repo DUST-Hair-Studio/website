@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
+import { requireAdmin } from '@/lib/admin-auth'
 
 function getRedirectUri(): string {
   const base = (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, '')
@@ -8,6 +9,9 @@ function getRedirectUri(): string {
 
 // GET Google Calendar integration status
 export async function GET() {
+  const adminCheck = await requireAdmin()
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = createAdminSupabaseClient()
     
@@ -44,6 +48,9 @@ export async function GET() {
 
 // POST Google Calendar OAuth callback
 export async function POST(request: NextRequest) {
+  const adminCheck = await requireAdmin()
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = createAdminSupabaseClient()
     const body = await request.json()
@@ -117,6 +124,9 @@ export async function POST(request: NextRequest) {
 
 // DELETE Google Calendar connection
 export async function DELETE() {
+  const adminCheck = await requireAdmin()
+  if ('response' in adminCheck) return adminCheck.response
+
   try {
     const supabase = createAdminSupabaseClient()
     

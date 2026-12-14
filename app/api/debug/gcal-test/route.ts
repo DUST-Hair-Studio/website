@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { GoogleCalendarService } from '@/lib/google-calendar'
 import { createAdminSupabaseClient } from '@/lib/supabase-server'
+import { requireAdmin } from '@/lib/admin-auth'
 
 /**
  * Comprehensive Google Calendar integration test endpoint
  * Tests connection, token refresh, and event fetching
  */
 export async function GET(request: NextRequest) {
+  const adminCheck = await requireAdmin()
+  if ('response' in adminCheck) return adminCheck.response
+
   const diagnostics = {
     timestamp: new Date().toISOString(),
     connection: {
